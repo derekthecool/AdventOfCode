@@ -3,7 +3,8 @@ open System
 
 open Days.Answers
 
-Day1
+Day1_1
+Day1_2
 Day2
 
 // let result =
