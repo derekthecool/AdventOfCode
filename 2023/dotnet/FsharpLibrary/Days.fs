@@ -10,13 +10,13 @@ module Answers =
     let calibrationRecovery input =
         Regex.Matches(input, @"\d")
         // |> Seq.map (fun m -> m.Value)
-        |> fun numbers -> (
-            let intString = $"{numbers.FirstOrDefault()}{numbers.LastOrDefault()}"
-            printfn "Trying to convert string: %A to int" intString
-            match Int32.TryParse(intString) with
-            | true, num -> num
-            | _ -> 0
-        )
+        |> fun numbers ->
+            (let intString = $"{numbers.FirstOrDefault()}{numbers.LastOrDefault()}"
+             printfn "Trying to convert string: %A to int" intString
+
+             match Int32.TryParse(intString) with
+             | true, num -> num
+             | _ -> 0)
 
     let wordsToNumbers input =
 
@@ -104,9 +104,20 @@ module Answers =
     //   Blue = b
     //   Green = g }
 
-    // let isDay2GameValid gameInput
+    // let isDay2GameValid gameInput =
 
+
+    // Count the sum of the game ids of the possible games
     let Day2_1 =
+        let gameRule = { Red = 12; Blue = 14; Green = 13 }
+
         getInputData ((getFunctionInfo ()).get ())
         |> Seq.map parseDay2GameLine
-        |> Seq.iter (fun line -> printfn "line: %A" line)
+        |> Seq.filter (fun gameList ->
+            gameList.Games.All(fun game ->
+                game.Red <= gameRule.Red
+                && game.Blue <= gameRule.Blue
+                && game.Green <= gameRule.Green))
+        |> Seq.sumBy (fun item -> item.GameId)
+        |> fun answer -> printfn "day 2 part 1 answer: %A" answer
+// |> Seq.iter (fun line -> printfn "line: %A" line)
