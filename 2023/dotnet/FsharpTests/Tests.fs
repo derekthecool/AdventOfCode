@@ -20,12 +20,33 @@ let ``Day 1 calibrationRecovery`` () =
 [<InlineData("123456", 16)>]
 [<InlineData("testlswwrskwrswr7", 77)>]
 [<InlineData("klfivethreenine2qdpbp4eightwoqf", 52)>]
-let ``Day 1 single line parse check`` input expectedOutput =
+[<InlineData("12346oneight", 18)>]
+[<InlineData("52346threeight", 58)>]
+[<InlineData("9696sevenine", 99)>]
+[<InlineData("eighthree", 83)>]
+[<InlineData("11111nineight", 18)>]
+let ``Day 1 single line parse check for wordsToNumbers`` input expectedOutput =
     let output = wordsToNumbers input |> fun n -> calibrationRecovery n
     Assert.Equal(expectedOutput, output)
 
+[<Theory>]
+[<InlineData("123456", 16)>]
+[<InlineData("testlswwrskwrswr7", 77)>]
+[<InlineData("klfivethreenine2qdpbp4eightwoqf", 52)>]
+[<InlineData("12346oneight", 18)>]
+[<InlineData("52346threeight", 58)>]
+[<InlineData("9696sevenine", 99)>]
+[<InlineData("eighthree", 83)>]
+[<InlineData("11111nineight", 18)>]
+let ``Day 1 single line parse check for scanLeftToRightAndRightToLeftForNumberWords`` input expectedOutput =
+    let output =
+        scanLeftToRightAndRightToLeftForNumberWords input
+        |> fun n -> calibrationRecovery n
+
+    Assert.Equal(expectedOutput, output)
+
 [<Fact>]
-let ``Day 1 part 2`` () =
+let ``Day 1 part 2 testing`` () =
     let input =
         [ "two1nine"
           "eightwothree"
@@ -39,6 +60,9 @@ let ``Day 1 part 2`` () =
         input |> Seq.map wordsToNumbers |> Seq.map calibrationRecovery |> Seq.sum
 
     Assert.Equal(281, output)
+
+[<Fact>]
+let ``Day 1 part 2`` () = Assert.Equal(54591, Day1_2)
 
 [<Fact>]
 let ``Day 2 part 1`` () = Assert.Equal(2683, Day2_1)

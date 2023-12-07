@@ -22,6 +22,11 @@ module Answers =
         let regexMatchReplacerFunction (numberWordMatch: Match) =
             match numberWordMatch.ToString() with
             | "eightwo" -> "82"
+            | "eighthree" -> "83"
+            | "oneight" -> "18"
+            | "threeight" -> "38"
+            | "sevenine" -> "79"
+            | "nineight" -> "98"
             | "one" -> "1"
             | "two" -> "2"
             | "three" -> "3"
@@ -33,38 +38,60 @@ module Answers =
             | "nine" -> "9"
             | _ -> "0"
 
-        // Regex.Matches(input, @"([1-9]|one|two|three|four|five|six|seven|eight|nine)", regexMatchReplacerFunction)
-        Regex.Matches(input, @"(eightwo|one|two|three|four|five|six|seven|eight|nine)")
-        |> Seq.map (fun numberWords ->
-            printfn "Found %s" (numberWords.Value)
+        Regex.Replace(
+            input,
+            @"(eightwo|eighthree|oneight|threeight|sevenine|nineight|one|two|three|four|five|six|seven|eight|nine)",
+            regexMatchReplacerFunction
+        )
 
-            Regex.Replace(
-                numberWords.Value,
-                @"(eightwo|one|two|three|four|five|six|seven|eight|nine)",
-                regexMatchReplacerFunction
-            ))
-        |> fun j -> String.concat "" j
+    let wordsToNumbersSimple input =
+
+        let regexMatchReplacerFunction (numberWordMatch: Match) =
+            match numberWordMatch.ToString() with
+            | "one" -> "1"
+            | "two" -> "2"
+            | "three" -> "3"
+            | "four" -> "4"
+            | "five" -> "5"
+            | "six" -> "6"
+            | "seven" -> "7"
+            | "eight" -> "8"
+            | "nine" -> "9"
+            | _ -> "0"
+
+        Regex.Replace(input, @"(one|two|three|four|five|six|seven|eight|nine)", regexMatchReplacerFunction)
+
+    let scanLeftToRightAndRightToLeftForNumberWords input =
+        let leftSideStarter =
+            Regex.Match(input, @"(\d|one|two|three|four|five|six|seven|eight|nine)")
+            |> fun m -> wordsToNumbersSimple m.Groups[1].Value
+
+        let rightSideStarter =
+            Regex.Match(input, @"(\d|one|two|three|four|five|six|seven|eight|nine)", RegexOptions.RightToLeft)
+            |> fun m -> wordsToNumbersSimple m.Groups[1].Value
+
+        printfn "left: %A, right: %A" leftSideStarter rightSideStarter
+        let output = sprintf "%s%s" leftSideStarter rightSideStarter
+        printfn "scanLeftToRightAndRightToLeftForNumberWords output: %A" output
+        output
+
 
     let Day1_1 =
         getInputData ((getFunctionInfo ()).get ())
         |> Seq.map calibrationRecovery
         |> Seq.sum
         |> fun output ->
-            (printfn "Day 1 part 1 Output: %d" output
+            (printfn "Day 1 part 1 answer: %d" output
              output)
 
     let Day1_2 =
         getInputData ((getFunctionInfo ()).get ())
-        |> Seq.map (fun input ->
-            let output = wordsToNumbers input
-            eprintfn "wordsToNumbers input: %A,\n wordsToNumbers output: %A" input output
-            output)
-        |> Seq.map (fun input ->
-            let output = calibrationRecovery input
-            eprintfn "calibrationRecovery input: %A,\n calibrationRecovery output: %A" input output
-            output)
+        |> Seq.map scanLeftToRightAndRightToLeftForNumberWords
+        |> Seq.map calibrationRecovery
         |> Seq.sum
-        |> fun output -> printfn "Day 1 part 2 Output: %A" output
+        |> fun output ->
+            printfn "Day 1 part 2 answer: %A" output
+            output
 
     type Day2_GameSet = { Red: int; Blue: int; Green: int }
 
@@ -98,13 +125,6 @@ module Answers =
 
         { GameId = (idMatch.Groups[1].Value |> int)
           Games = parsedGames }
-
-    //   Red = r
-    //   Blue = b
-    //   Green = g }
-
-    // let isDay2GameValid gameInput =
-
 
     // Count the sum of the game ids of the possible games
     let Day2_1 =
@@ -142,8 +162,6 @@ module Answers =
 
     // Sum the minimum number of cubes needed to make each game possible
     let Day2_2 =
-        let gameRule = { Red = 12; Blue = 14; Green = 13 }
-
         getInputData ((getFunctionInfo ()).get ())
         |> Seq.map parseDay2GameLine
         |> Seq.map findMinimumAmountFromList
@@ -151,4 +169,12 @@ module Answers =
         |> Seq.sum
         |> fun answer ->
             printfn "day 2 part 2 answer: %A" answer
+            answer
+
+    let Day3_1 =
+        let functionInfo = (getFunctionInfo ()).get ()
+
+        getInputData functionInfo
+        |> fun answer ->
+            printfn "%s answer" (fst functionInfo)
             answer
