@@ -9,10 +9,9 @@ module Answers =
 
     let calibrationRecovery input =
         Regex.Matches(input, @"\d")
-        // |> Seq.map (fun m -> m.Value)
         |> fun numbers ->
             (let intString = $"{numbers.FirstOrDefault()}{numbers.LastOrDefault()}"
-             printfn "Trying to convert string: %A to int" intString
+             printfn "Trying to convert input: %A, to int: %A" input intString
 
              match Int32.TryParse(intString) with
              | true, num -> num
@@ -119,5 +118,37 @@ module Answers =
                 && game.Blue <= gameRule.Blue
                 && game.Green <= gameRule.Green))
         |> Seq.sumBy (fun item -> item.GameId)
-        |> fun answer -> printfn "day 2 part 1 answer: %A" answer
-// |> Seq.iter (fun line -> printfn "line: %A" line)
+        |> fun answer ->
+            printfn "day 2 part 1 answer: %A" answer
+            answer
+
+    let findMinimumAmountFromList gameList =
+        let minimumRed = gameList.Games.MaxBy(fun game -> game.Red) |> fun game -> game.Red
+
+        let minimumBlue =
+            gameList.Games.MaxBy(fun game -> game.Blue) |> fun game -> game.Blue
+
+        let minimumGreen =
+            gameList.Games.MaxBy(fun game -> game.Green) |> fun game -> game.Green
+
+        { Red = minimumRed
+          Blue = minimumBlue
+          Green = minimumGreen }
+
+    let findGamePower games =
+        let output = games.Red * games.Blue * games.Green
+        printfn "game power: %A" output
+        output
+
+    // Sum the minimum number of cubes needed to make each game possible
+    let Day2_2 =
+        let gameRule = { Red = 12; Blue = 14; Green = 13 }
+
+        getInputData ((getFunctionInfo ()).get ())
+        |> Seq.map parseDay2GameLine
+        |> Seq.map findMinimumAmountFromList
+        |> Seq.map findGamePower
+        |> Seq.sum
+        |> fun answer ->
+            printfn "day 2 part 2 answer: %A" answer
+            answer

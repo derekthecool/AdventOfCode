@@ -11,5 +11,6 @@ open Days.Answers
 
 Day2_1
 
-// let result =
-//     Async.RunSynchronously(downloadAdventOfCodeInput "https://adventofcode.com/2022/day/1/input" "day1_input.txt")
+// Guess attempts
+// 42817 -> too low
+Day2_2

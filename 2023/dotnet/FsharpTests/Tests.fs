@@ -40,21 +40,26 @@ let ``Day 1 part 2`` () =
 
     Assert.Equal(281, output)
 
-// [<Theory>]
-// // [<InlineData("Game 1: 3 blue, 4 red; 1 red, 2 green, 6 blue; 2 green")>]
-// // [<InlineData("Game 2: 1 blue, 2 green; 3 green, 4 blue, 1 red; 1 green, 1 blue")>]
-// // [<InlineData("Game 3: 8 green, 6 blue, 20 red; 5 blue, 4 red, 13 green; 5 green, 1 red")>]
-// // [<InlineData("Game 4: 1 green, 3 red, 6 blue; 3 green, 6 red; 3 green, 15 blue, 14 red")>]
-// [<InlineData("Game 5: 6 red, 1 blue, 3 green; 2 blue, 1 red, 2 green", 5, 7, 3, 5)>]
-// let ``Day 2 parse game line`` input expectedGameId expectedRed expectedBlue expectedGreen =
-//     let test = 1
-//
-//     let calculatedAnswer = parseDay2GameLine input
-//
-//     let expectedGame =
-//         { GameId = expectedGameId
-//           Red = expectedRed
-//           Blue = expectedBlue
-//           Green = expectedGreen }
-//
-//     Assert.Equal(calculatedAnswer, expectedGame)
+[<Fact>]
+let ``Day 2 part 1`` () = Assert.Equal(2683, Day2_1)
+
+[<Fact>]
+let ``Day 2 find minimum game cubes needed`` () =
+    let input =
+        [ "Game 1: 3 blue, 4 red; 1 red, 2 green, 6 blue; 2 green"
+          "Game 2: 1 blue, 2 green; 3 green, 4 blue, 1 red; 1 green, 1 blue"
+          "Game 3: 8 green, 6 blue, 20 red; 5 blue, 4 red, 13 green; 5 green, 1 red"
+          "Game 4: 1 green, 3 red, 6 blue; 3 green, 6 red; 3 green, 15 blue, 14 red"
+          "Game 5: 6 red, 1 blue, 3 green; 2 blue, 1 red, 2 green" ]
+
+    let output =
+        input
+        |> Seq.map parseDay2GameLine
+        |> Seq.map findMinimumAmountFromList
+        |> Seq.map findGamePower
+        |> Seq.sum
+
+    Assert.Equal(2286, output)
+
+[<Fact>]
+let ``Day 2 part 2`` () = Assert.Equal(49710, Day2_2)
