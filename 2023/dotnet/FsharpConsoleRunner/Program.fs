@@ -21,4 +21,5 @@ open Days.Answers
 // 42817 -> too low
 // Day2_2
 
-Day3_1
+// Day3_1
+Day3_inputTest

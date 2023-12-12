@@ -171,10 +171,96 @@ module Answers =
             printfn "day 2 part 2 answer: %A" answer
             answer
 
+    type MachinePartNumber =
+        { Number: int
+          Symbols: char array
+          IsPartNumber: bool }
+
+    let findNumbers (text: string array) =
+        // let firstLine = text[0]
+        // let secondLine = text[1]
+        // let thirdLine = text[2]
+        let firstLine, secondLine, thirdLine = text[0], text[1], text[2]
+
+        Regex.Matches(secondLine, @"\d+")
+        |> Seq.map (fun (regexMatch: Match) ->
+
+            // // let length = regexMatch.Length
+            // let length =
+            //     match regexMatch.Length with
+            //     | 0 -> 0
+            //     | x when x >= x + 1 -> x
+            //     | x -> x
+            //     | _ -> 0
+            //
+            // // Find the safe index value to not go past string boundaries
+            // let index =
+            //     match regexMatch.Index with
+            //     | 0 -> 0
+            //     | x when x <= length -> x - 1
+            //     | _ -> 0
+            //
+            let length = regexMatch.Length
+            let index = max 0 (min regexMatch.Index (secondLine.Length - 1))
+
+            let surroundingSymbols =
+                [ firstLine.Substring(index, length)
+                  thirdLine.Substring(index, length)
+                  if index > 0 then secondLine.[index - 1].ToString() else ""
+                  if index + length < secondLine.Length then
+                      secondLine.[index + length].ToString()
+                  else
+                      "" ]
+                |> Seq.collect id
+                |> Seq.toArray
+                |> Array.filter (fun x ->
+                    match x with
+                    | x when Char.IsDigit(x) -> false
+                    | x when x = '.' -> false
+                    | _ -> true)
+
+            { Number = (regexMatch.Value |> int)
+              Symbols = surroundingSymbols
+              IsPartNumber = (surroundingSymbols.Length >= 1) })
+
+    let Day3_1_SumPartNumbers input =
+        input
+        |> Seq.toArray
+        |> Array.windowed 3
+        |> Array.map findNumbers
+        |> Seq.concat
+        |> Seq.map (fun x ->
+            printfn "%A" x
+            x)
+        |> Seq.sumBy (fun x -> x.Number)
+
     let Day3_1 =
         let functionInfo = (getFunctionInfo ()).get ()
 
-        getInputData functionInfo
+        Day3_1_SumPartNumbers(getInputData functionInfo)
+        // getInputData functionInfo
+        // |> Seq.toArray
+        // |> Array.windowed 3
+        // |> Array.map findNumbers
+        // |> Seq.iter (fun item -> printfn "%A" item)
         |> fun answer ->
-            printfn "%s answer" (fst functionInfo)
+            printfn "%s answer %A" (fst functionInfo) answer
             answer
+
+
+    let Day3_inputTest =
+        let input =
+            [ "467..114.."
+              "...*......"
+              "..35..633."
+              "......#..."
+              "617*......"
+              ".....+.58."
+              "..592....."
+              "......755."
+              "...$.*...."
+              ".664.598.." ]
+
+        let output = Day3_1_SumPartNumbers input
+        printfn "Output: %A, expected: %A" output 4361
+// Assert.Equal(4361, output)
