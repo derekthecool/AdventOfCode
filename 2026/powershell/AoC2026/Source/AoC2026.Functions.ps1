@@ -13,3 +13,33 @@
         Sort-Object -Desc |
         ForEach-Object -Begin { $Product = 1 } -Process { $Product *= $_ } -End { $Product }
 }
+
+function a2026-2
+{
+    [CmdletBinding()]
+    param(
+        [Parameter(ValueFromPipeline)]
+        $Data = (Get-AdventOfCodeData -Year 2026 -Day 1)
+    )
+
+    $Data |
+        Group-Object -NoElement |
+        Sort-Object Count |
+        Select-Object -First 3 -ExpandProperty Name |
+        Sort-Object -Desc |
+        ForEach-Object -Begin { $Product = 1 } -Process { $Product *= $_ } -End { $Product }
+}
+
+function a2026-3
+{
+    [CmdletBinding()]
+    param(
+        [Parameter(ValueFromPipeline)]
+        $Data = (Get-AdventOfCodeData -Year 2026 -Day 2)
+    )
+
+    $text = 'roygbv' * 999
+    $Data |
+        ForEach-Object ToCharArray |
+        ForEach-Object { $Index = 0 } { $Index = $text.IndexOf($_, $Index + 1) } { $Index }
+}
