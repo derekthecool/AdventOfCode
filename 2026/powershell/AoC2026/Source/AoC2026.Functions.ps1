@@ -43,3 +43,30 @@ function a2026-3
         ForEach-Object ToCharArray |
         ForEach-Object { $Index = 0 } { $Index = $text.IndexOf($_, $Index + 1) } { $Index }
 }
+
+function a2026-4
+{
+
+    [CmdletBinding()]
+    param(
+        [Parameter(ValueFromPipeline)]
+        $Data = (Get-AdventOfCodeData -Year 2026 -Day 2)
+    )
+
+    # To sort the way points in the optimal distance we need to sort in a way like this
+    # normal: roygbv
+    # sorted: rvobyg
+    #         r -> first stays first
+    #         v -> last next
+    #         o -> back to start of string
+    #         b -> back to the end of the string
+    #         y -> back to the start again
+    #         g -> last char in the string remaining
+    $SortedRoygbv = 'rvobyg'
+
+    $Data |
+        ForEach-Object ToCharArray |
+        Sort-Object { $SortedRoygbv.IndexOf($_) } |
+        Join-String -Separator '' |
+        a2026-3
+}

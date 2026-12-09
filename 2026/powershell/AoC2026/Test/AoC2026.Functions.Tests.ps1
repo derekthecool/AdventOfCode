@@ -27,4 +27,11 @@ Describe 'Day 2' {
     ) {
         a2026-3 $Text | Should -Be $Result
     }
+
+    It 'Part 2 with small sample data' -TestCases @(
+        @{ Text = 'vrvbvg'; Result = 33 }
+        @{ Text = 'rybryb'; Result = 32 }
+    ) {
+        a2026-4 $Text | Should -Be $Result
+    }
 }
