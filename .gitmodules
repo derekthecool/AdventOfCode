@@ -1,3 +1,8 @@
 [submodule "2022/fsharp_advent_of_code_2022"]
 	path = 2022/fsharp_advent_of_code_2022
 	url = git@github.com:derekthecool/fsharp_advent_of_code_2022.git
+[submodule "data"]
+	path = data
+	url = git@github.com:derekthecool/AdventOfCodeData.git
+	branch = master
+
