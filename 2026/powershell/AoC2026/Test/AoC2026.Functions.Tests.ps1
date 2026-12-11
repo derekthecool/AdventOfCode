@@ -31,7 +31,13 @@ Describe 'Day 2' {
     It 'Part 2 with small sample data' -TestCases @(
         @{ Text = 'vrvbvg'; Result = 33 }
         @{ Text = 'rybryb'; Result = 32 }
+        @{ Text = 'groovyyoyo'; Result = 55 }
+        @{ Text = 'roygbvroygbvroygbv'; Result = 103 }
     ) {
         a2026-4 $Text | Should -Be $Result
+    }
+
+    It 'Part 2 full solution' {
+        a2026-4 | Should -Be 5695
     }
 }
