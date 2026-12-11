@@ -10,6 +10,10 @@ BeforeAll {
 '@
     $script:partOnePage = '<main><article class="day-desc"><p>Only part one.</p></article></main>'
 
+    # Unit tests never run git: any real call fails the test. Git behaviour is covered by mocking
+    # Invoke-AdventOfCodeGit; real repositories are exercised only by AdventOfCode.GitIntegration.ps1.
+    Mock -ModuleName AdventOfCode git { throw "Unit tests must not run git (git $($args -join ' '))" }
+
     # Point the module at a throwaway repo root with an "initialized" data folder
     function script:Use-FakeDataRoot
     {
@@ -180,78 +184,103 @@ Describe 'Get-AdventOfCodePuzzle' {
     }
 }
 
-Describe 'Saving into the data submodule' {
-    BeforeAll {
-        # Real git: a bare "remote" for the data repo and a parent repo holding it as a submodule
-        $env:GIT_AUTHOR_NAME = $env:GIT_COMMITTER_NAME = 'AoC Test'
-        $env:GIT_AUTHOR_EMAIL = $env:GIT_COMMITTER_EMAIL = 'aoc-test@example.invalid'
+Describe 'Git steps for the data submodule' {
+    BeforeEach {
+        $script:data = Use-FakeDataRoot
+        # Exit codes the mocked git returns, keyed by subcommand (default 0)
+        $script:gitExit = @{}
+        Mock -ModuleName AdventOfCode Invoke-AdventOfCodeGit {
+            $exit = if ($gitExit.ContainsKey($Arguments[0])) { $gitExit[$Arguments[0]] } else { 0 }
+            $output = if ($Arguments[0] -eq 'symbolic-ref' -and $exit -eq 0) { @('master') } else { @() }
+            [pscustomobject]@{ ExitCode = $exit; Output = @($output) }
+        }
+        Mock -ModuleName AdventOfCode Write-Warning { }
+    }
 
-        $script:remote = Join-Path $TestDrive 'remote.git'
-        $seed = Join-Path $TestDrive 'seed'
-        $script:parent = Join-Path $TestDrive 'parent'
-
-        git init -q --bare -b master $remote
-        git init -q -b master $seed
-        Set-Content (Join-Path $seed 'README.md') 'data'
-        git -C $seed add README.md
-        git -C $seed commit -q -m 'seed'
-        git -C $seed push -q $remote master
-
-        git init -q -b master $parent
-        git -C $parent -c protocol.file.allow=always submodule add -q -b master $remote data 2>$null
-        git -C $parent commit -q -m 'add data submodule'
-
-        # Leave the submodule detached, the way `git submodule update` does
-        git -C (Join-Path $parent 'data') checkout -q --detach
-
-        InModuleScope AdventOfCode -Parameters @{ Root = $parent } {
-            param($Root)
-            $script:RepoRoot = $Root
-            $script:DataRoot = Join-Path $Root 'data'
+    Context 'Sync-AdventOfCodeDataRepository' {
+        It 'switches a detached submodule to master, then fetches and fast-forwards' {
+            $gitExit['symbolic-ref'] = 1
+            InModuleScope AdventOfCode { Sync-AdventOfCodeDataRepository }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'switch master' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'fetch --quiet origin' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'merge --quiet --ff-only origin/master' }
         }
 
-        $env:AdventOfCodeCookie = 'test-cookie'
-        Mock -ModuleName AdventOfCode Invoke-WebRequest { [pscustomobject]@{ Content = "42`n" } }
-        $script:path = Get-AdventOfCodeInputPath -Year 2026 -Day 5
+        It 'does not switch when already on master' {
+            InModuleScope AdventOfCode { Sync-AdventOfCodeDataRepository }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 0 -ParameterFilter { $Arguments[0] -eq 'switch' }
+        }
+
+        It 'never uses git pull' {
+            InModuleScope AdventOfCode { Sync-AdventOfCodeDataRepository }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 0 -ParameterFilter { $Arguments[0] -eq 'pull' }
+        }
+
+        It 'throws when it cannot switch to master' {
+            $gitExit['symbolic-ref'] = 1
+            $gitExit['switch'] = 1
+            { InModuleScope AdventOfCode { Sync-AdventOfCodeDataRepository } } | Should -Throw '*switch*master*'
+        }
+
+        It 'warns and skips the merge when offline' {
+            $gitExit['fetch'] = 1
+            InModuleScope AdventOfCode { Sync-AdventOfCodeDataRepository }
+            Should -Invoke -ModuleName AdventOfCode Write-Warning -Times 1 -ParameterFilter { $Message -like '*fetch*' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 0 -ParameterFilter { $Arguments[0] -eq 'merge' }
+        }
     }
 
-    AfterAll {
-        'GIT_AUTHOR_NAME', 'GIT_COMMITTER_NAME', 'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL', 'AdventOfCodeCookie' |
-            ForEach-Object { Remove-Item "Env:\$_" -ErrorAction SilentlyContinue }
+    Context 'Save-AdventOfCodeDataChange' {
+        It 'commits, pushes and stages the pointer in the parent repo' {
+            $gitExit['diff'] = 1   # something is staged
+            InModuleScope AdventOfCode { Save-AdventOfCodeDataChange -Path 'inputs/2026/5.txt' -Message 'feat: add 2026 day 5 input' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'add -- inputs/2026/5.txt' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'commit --quiet -m feat: add 2026 day 5 input' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'push --quiet' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter {
+                $Arguments -join ' ' -eq 'add -- data' -and $Path -eq (InModuleScope AdventOfCode { $script:RepoRoot })
+            }
+        }
+
+        It 'does nothing more when the file was already committed' {
+            InModuleScope AdventOfCode { Save-AdventOfCodeDataChange -Path 'inputs/2026/5.txt' -Message 'm' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 0 -ParameterFilter { $Arguments[0] -in 'commit', 'push' }
+        }
+
+        It 'warns but still stages the pointer when the push fails' {
+            $gitExit['diff'] = 1
+            $gitExit['push'] = 1
+            InModuleScope AdventOfCode { Save-AdventOfCodeDataChange -Path 'inputs/2026/5.txt' -Message 'm' }
+            Should -Invoke -ModuleName AdventOfCode Write-Warning -Times 1 -ParameterFilter { $Message -like '*push*' }
+            Should -Invoke -ModuleName AdventOfCode Invoke-AdventOfCodeGit -Times 1 -Exactly -ParameterFilter { $Arguments -join ' ' -eq 'add -- data' }
+        }
+
+        It 'throws when the commit fails' {
+            $gitExit['diff'] = 1
+            $gitExit['commit'] = 1
+            { InModuleScope AdventOfCode { Save-AdventOfCodeDataChange -Path 'inputs/2026/5.txt' -Message 'm' } } | Should -Throw '*commit*'
+        }
     }
 
-    It 'moves the submodule from a detached HEAD onto master' {
-        git -C (Join-Path $parent 'data') symbolic-ref --short HEAD | Should -Be 'master'
-    }
+    Context 'Get-AdventOfCodeInputPath' {
+        BeforeEach {
+            $env:AdventOfCodeCookie = 'test-cookie'
+            Mock -ModuleName AdventOfCode Invoke-WebRequest { [pscustomobject]@{ Content = "42`n" } }
+        }
 
-    It 'commits the new input in the data repo' {
-        git -C (Join-Path $parent 'data') log -1 --format=%s | Should -Be 'feat: add 2026 day 5 input'
-    }
+        AfterEach {
+            Remove-Item Env:\AdventOfCodeCookie -ErrorAction SilentlyContinue
+        }
 
-    It 'pushes the commit to the data remote' {
-        git -C $remote log -1 --format=%s master | Should -Be 'feat: add 2026 day 5 input'
-    }
-
-    It 'stages the new submodule pointer in the parent repo' {
-        git -C $parent diff --cached --name-only | Should -Contain 'data'
-    }
-
-    It 'uses an input another machine already pushed instead of downloading it' {
-        $other = Join-Path $TestDrive 'other-machine'
-        git clone -q $remote $other
-        $null = New-Item -ItemType Directory -Force -Path (Join-Path $other 'inputs/2026')
-        Set-Content -Path (Join-Path $other 'inputs/2026/6.txt') -Value 'from other machine'
-        git -C $other add inputs
-        git -C $other commit -q -m 'other machine input'
-        git -C $other push -q
-
-        Get-AdventOfCodeData -Year 2026 -Day 6 | Should -Be 'from other machine'
-        Should -Invoke -ModuleName AdventOfCode Invoke-WebRequest -Times 0 -Exactly
-    }
-
-    It 'does not commit again when the file is already saved' {
-        $before = git -C $remote rev-parse master
-        $null = Get-AdventOfCodeInputPath -Year 2026 -Day 5 -Force
-        git -C $remote rev-parse master | Should -Be $before
+        It 'uses an input another machine already pushed instead of downloading it' {
+            # The fetch/merge "brings in" the file
+            Mock -ModuleName AdventOfCode Sync-AdventOfCodeDataRepository {
+                $file = Join-Path $data 'inputs/2026/6.txt'
+                $null = New-Item -ItemType Directory -Force -Path (Split-Path $file)
+                Set-Content -Path $file -Value 'from other machine'
+            }
+            Get-AdventOfCodeData -Year 2026 -Day 6 | Should -Be 'from other machine'
+            Should -Invoke -ModuleName AdventOfCode Invoke-WebRequest -Times 0 -Exactly
+        }
     }
 }

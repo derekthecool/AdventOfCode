@@ -47,5 +47,20 @@ pwsh -File AdventOfCode/tools/Initialize-AdventOfCode.ps1
 `master` and sets the git options that keep the submodule in step on pull and push. With my
 dotfiles, `Get-AdventOfCodeConfiguration` does both steps.
 
-Tests that need the real input are tagged `RealInput` and are skipped when `data/` is not
-available.
+## Running tests
+
+From the repository root:
+
+```powershell
+Invoke-Pester                      # PowerShell: 2026 and the tools/ fetcher (never runs git)
+dotnet test                        # F#: 2022 scripts and 2023 (AdventOfCode.sln)
+make -C 2024/lua test              # Lua: 2024 with mini.test in headless Neovim
+```
+
+- 2022 days are scripts that print their answers, so their tests only check that each
+  `dayN.fsx` runs to completion; run one directly with `dotnet fsi 2022/fsharp/day1.fsx`.
+- Tests that need the real input are tagged `RealInput`; Pester skips them when `data/` is not
+  initialized, and the F# tests fail with a hint to run `tools/Initialize-AdventOfCode.ps1`.
+  Tests never download inputs.
+- The save flow against real git repositories is opt-in:
+  `Invoke-Pester ./tools/AdventOfCode/Test/AdventOfCode.GitIntegration.ps1`

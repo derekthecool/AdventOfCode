@@ -59,7 +59,6 @@ function a2026-4
     $Data |
         ForEach-Object ToCharArray |
         Sort-Object { $SortedRoygbv.IndexOf($_) } |
-        Trace-Pipeline |
         Join-String -Separator '' |
         a2026-3
 }

@@ -24,8 +24,10 @@ function Invoke-AdventOfCodeGit
         [string[]]$Arguments
     )
 
-    # Keep git chatter off the success stream so callers (and tools/aoc.ps1) only output what they return
-    $output = & git -C $Path @Arguments 2>&1
+    # Keep git chatter off the success stream so callers (and tools/aoc.ps1) only output what they return.
+    # Skip the background `git maintenance run --auto` that commit/merge/fetch start: every extra git
+    # process is slow on machines with endpoint protection, and the data repo is tiny.
+    $output = & git -C $Path -c maintenance.auto=false -c gc.auto=0 @Arguments 2>&1
     $exitCode = $LASTEXITCODE
     $output | ForEach-Object { Write-Verbose "git $($Arguments -join ' '): $_" }
     [pscustomobject]@{
@@ -55,10 +57,19 @@ function Sync-AdventOfCodeDataRepository
         }
     }
 
-    $pull = Invoke-AdventOfCodeGit -Path $script:DataRoot -Arguments 'pull', '--ff-only', '--quiet'
-    if ($pull.ExitCode -ne 0)
+    # fetch + merge rather than pull: with submodule.recurse set, pull also runs the
+    # `git submodule update` shell script, which costs seconds on Windows
+    $fetch = Invoke-AdventOfCodeGit -Path $script:DataRoot -Arguments 'fetch', '--quiet', 'origin'
+    if ($fetch.ExitCode -ne 0)
     {
-        Write-Warning "Could not fast-forward the data submodule (offline?): $($pull.Output -join ' ')"
+        Write-Warning "Could not fetch the data submodule (offline?): $($fetch.Output -join ' ')"
+        return
+    }
+
+    $merge = Invoke-AdventOfCodeGit -Path $script:DataRoot -Arguments 'merge', '--quiet', '--ff-only', 'origin/master'
+    if ($merge.ExitCode -ne 0)
+    {
+        Write-Warning "Could not fast-forward the data submodule: $($merge.Output -join ' ')"
     }
 }
 
