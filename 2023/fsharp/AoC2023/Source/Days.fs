@@ -1,6 +1,6 @@
-﻿namespace Days
+namespace Days
 
-open Helpers.AdventDataFetcher
+open Helpers
 
 module Answers =
     open System
@@ -76,16 +76,22 @@ module Answers =
         output
 
 
-    let Day1_1 =
-        getInputData ((getFunctionInfo ()).get ())
+    let Day1_1 () =
+        AdventOfCodeInput.lines 2023 1
         |> Seq.map calibrationRecovery
         |> Seq.sum
         |> fun output ->
             (printfn "Day 1 part 1 answer: %d" output
              output)
 
-    let Day1_2 =
-        getInputData ((getFunctionInfo ()).get ())
+    /// Guess attempts:
+    /// several not listed ....
+    /// 46285
+    /// 54563
+    /// 54598
+    /// 54591 -> correct finally
+    let Day1_2 () =
+        AdventOfCodeInput.lines 2023 1
         |> Seq.map scanLeftToRightAndRightToLeftForNumberWords
         |> Seq.map calibrationRecovery
         |> Seq.sum
@@ -127,10 +133,10 @@ module Answers =
           Games = parsedGames }
 
     // Count the sum of the game ids of the possible games
-    let Day2_1 =
+    let Day2_1 () =
         let gameRule = { Red = 12; Blue = 14; Green = 13 }
 
-        getInputData ((getFunctionInfo ()).get ())
+        AdventOfCodeInput.lines 2023 2
         |> Seq.map parseDay2GameLine
         |> Seq.filter (fun gameList ->
             gameList.Games.All(fun game ->
@@ -161,8 +167,10 @@ module Answers =
         output
 
     // Sum the minimum number of cubes needed to make each game possible
-    let Day2_2 =
-        getInputData ((getFunctionInfo ()).get ())
+    // Guess attempts
+    // 42817 -> too low
+    let Day2_2 () =
+        AdventOfCodeInput.lines 2023 2
         |> Seq.map parseDay2GameLine
         |> Seq.map findMinimumAmountFromList
         |> Seq.map findGamePower
@@ -216,32 +224,15 @@ module Answers =
             x)
         |> Seq.sumBy (fun x -> x.Number)
 
-    let Day3_inputTest =
-        let input =
-            [ "467..114.."
-              "...*......"
-              "..35..633."
-              "......#..."
-              "617*......"
-              ".....+.58."
-              "..592....."
-              "......755."
-              "...$.*...."
-              ".664.598.." ]
-
-        let output = Day3_1_SumPartNumbers input
-        printfn "Output: %A, expected: %A" output 4361
-
-    let Day3_1 =
-        let functionInfo = (getFunctionInfo ()).get ()
-        Day3_1_SumPartNumbers(getInputData functionInfo)
+    let Day3_1 () =
+        Day3_1_SumPartNumbers(AdventOfCodeInput.lines 2023 3)
         // getInputData functionInfo
         // |> Seq.toArray
         // |> Array.windowed 3
         // |> Array.map findNumbers
         // |> Seq.iter (fun item -> printfn "%A" item)
         |> fun answer ->
-            printfn "%s answer %A" (fst functionInfo) answer
+            printfn "%s answer %A" "Day3_1" answer
             answer
 
 

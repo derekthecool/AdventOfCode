@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FsharpLibrary\FsharpLibrary.fsproj" />
+    <ProjectReference Include="..\AoC2023.fsproj" />
   </ItemGroup>
 
 </Project>

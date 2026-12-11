@@ -6,9 +6,8 @@ open Xunit
 open Days.Answers
 
 [<Fact>]
-let ``Day 1 part 1`` () =
-    Day1_1
-    Assert.Equal(54573, Day1_1)
+[<Trait("Category", "RealInput")>]
+let ``Day 1 part 1`` () = Assert.Equal(54573, Day1_1 ())
 
 [<Fact>]
 let ``Day 1 calibrationRecovery`` () =
@@ -62,10 +61,12 @@ let ``Day 1 part 2 testing`` () =
     Assert.Equal(281, output)
 
 [<Fact>]
-let ``Day 1 part 2`` () = Assert.Equal(54591, Day1_2)
+[<Trait("Category", "RealInput")>]
+let ``Day 1 part 2`` () = Assert.Equal(54591, Day1_2 ())
 
 [<Fact>]
-let ``Day 2 part 1`` () = Assert.Equal(2683, Day2_1)
+[<Trait("Category", "RealInput")>]
+let ``Day 2 part 1`` () = Assert.Equal(2683, Day2_1 ())
 
 [<Fact>]
 let ``Day 2 find minimum game cubes needed`` () =
@@ -86,7 +87,8 @@ let ``Day 2 find minimum game cubes needed`` () =
     Assert.Equal(2286, output)
 
 [<Fact>]
-let ``Day 2 part 2`` () = Assert.Equal(49710, Day2_2)
+[<Trait("Category", "RealInput")>]
+let ``Day 2 part 2`` () = Assert.Equal(49710, Day2_2 ())
 
 // [<Fact>]
 // let ``Parse numbers from machine list`` () =
